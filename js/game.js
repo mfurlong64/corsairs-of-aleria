@@ -106,6 +106,7 @@ function startShootRed() {
 
 function setGameOver(winner) {
   G.phase = 'gameover'; G.selected = null; G.fireArc = null;
+  G.winner = winner; G.overAt = G.t;   // for the game-over splash (see drawGameOver)
   setPhase('Game Over'); showBtn(true, '⚓ Play Again'); showMoveConfirm(false); showSubBtns(false, false);
   document.getElementById('progress').style.display = 'none';
   setInfo(`<strong>${winner} wins!</strong><br>All enemy ships sunk!`);
@@ -223,6 +224,7 @@ function selectShip(id) {
 // ── Event listeners ────────────────────────────────────────────────────────────
 
 canvas.addEventListener('click', e => {
+  if (G.phase === 'gameover') { resetGame(); return; }   // click splash to play again
   if (LOCKED_PHASES.includes(G.phase) || G.movePreview) return;
   const rect = canvas.getBoundingClientRect();
   const { col, row } = nearestHex(e.clientX - rect.left, e.clientY - rect.top);
@@ -306,7 +308,8 @@ document.addEventListener('keydown', e => {
       selectShip(ship.id);
     }
   }
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' || e.key === ' ') {
+    if (G.phase === 'gameover') { resetGame(); return; }   // Enter/Space to play again
     if (G.movePreview) confirmMove();
     else if (G.phase === 'setup') onActionBtn();
   }

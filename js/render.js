@@ -287,6 +287,48 @@ function drawShotResult() {
   ctx.restore();
 }
 
+function drawGameOver() {
+  if (G.phase !== 'gameover') return;
+  const red = G.winner === 'Red Fleet';
+  const accent = red ? '#e8604a' : '#4aa8e8';
+  // Fade + pop-in driven by the timestamp stored in setGameOver().
+  const p = Math.min((G.t - (G.overAt || 0)) / 0.6, 1);
+  const ease = 1 - (1 - p) * (1 - p);
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const survivors = ships.filter(s => s.player === (red ? 1 : 2) && !s.sunk).length;
+  const pulse = (Math.sin(G.t * 3) + 1) * .5;
+
+  ctx.save();
+  // Dim the whole battlefield
+  ctx.fillStyle = `rgba(2,6,16,${0.82 * p})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Panel — pops from 92% to full size, matching the shot-result card style
+  ctx.globalAlpha = p;
+  ctx.translate(cx, cy); ctx.scale(0.92 + 0.08 * ease, 0.92 + 0.08 * ease);
+  const w = 460, h = 220;
+  ctx.fillStyle = 'rgba(4,12,28,0.96)';
+  ctx.strokeStyle = '#c8a030'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 12); ctx.fill(); ctx.stroke();
+  // Accent hairline in the winning fleet's color
+  ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.globalAlpha = p * 0.5;
+  ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 9); ctx.stroke();
+  ctx.globalAlpha = p;
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#7a6220'; ctx.font = '22px Georgia';
+  ctx.fillText('⚔', 0, -h / 2 + 38);
+  ctx.fillStyle = '#e8d878'; ctx.font = 'bold 40px Georgia';
+  ctx.fillText('VICTORY', 0, -18);
+  ctx.fillStyle = accent; ctx.font = 'bold 22px Georgia';
+  ctx.fillText(`${G.winner} wins the day!`, 0, 20);
+  ctx.fillStyle = '#7090a8'; ctx.font = '13px Georgia';
+  ctx.fillText(`All enemy ships sunk · ${survivors} still afloat`, 0, 46);
+  ctx.fillStyle = `rgba(200,160,48,${0.55 + pulse * 0.45})`; ctx.font = '13px Georgia';
+  ctx.fillText('Click, or press Enter, to play again', 0, h / 2 - 22);
+  ctx.restore();
+}
+
 function render() {
   drawBackground(); drawGrid(); drawOvalEdge(); drawWaves(); drawIslands();
   drawMoveHighlights(); drawFireArc();
@@ -294,6 +336,7 @@ function render() {
   drawMoveGhost(); drawSelectionRing();
   ships.filter(s => !s.sunk).forEach(s => drawShip(s));
   drawShotResult();
+  drawGameOver();
 }
 
 function loop(ts) { G.t = ts / 1000; render(); requestAnimationFrame(loop); }
